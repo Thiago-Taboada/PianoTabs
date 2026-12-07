@@ -66,6 +66,7 @@ export interface Measure {
 
 export interface Score {
   title: string;
+  composer?: string;
   staffCount: number;
   /** divisions per quarter note */
   divisions: number;

@@ -56,6 +56,7 @@ const vlq = (n: number) => {
 const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 const u16 = (n: number) => [(n >>> 8) & 255, n & 255];
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0) & 0x7f);
+const utf8 = (s: string) => [...new TextEncoder().encode(s)];
 
 function track(events: { t: number; data: number[] }[]): number[] {
   events.sort((a, b) => a.t - b.t);
@@ -80,8 +81,12 @@ export function toMidi(score: Score, opts: MidiOptions = {}): Uint8Array {
   const tempo = Math.round(60_000_000 / bpm);
   const meta: { t: number; data: number[] }[] = [
     { t: 0, data: [0xff, 0x51, 3, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255] },
-    { t: 0, data: [0xff, 0x03, ...vlq(score.title.length), ...ascii(score.title)] },
+    { t: 0, data: [0xff, 0x03, ...vlq(utf8(score.title).length), ...utf8(score.title)] },
   ];
+  if (score.composer) {
+    const txt = utf8(`Compositor: ${score.composer}`);
+    meta.push({ t: 0, data: [0xff, 0x01, ...vlq(txt.length), ...txt] });
+  }
   let t = 0;
   let prevTime = '';
   let prevKey: number | undefined;

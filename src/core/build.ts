@@ -163,6 +163,7 @@ function keyAlter(fifths: number, step: Step): number {
 
 export interface BuildOptions {
   title?: string;
+  composer?: string;
 }
 
 export function buildScore(svgs: string[], opts: BuildOptions = {}): Score {
@@ -851,7 +852,7 @@ export function buildScore(svgs: string[], opts: BuildOptions = {}): Score {
   if (short) warnings.push(`${short} compás(es) quedaron incompletos; se rellenaron con silencios invisibles.`);
   if (measures.some((m) => m.repeatStart || m.repeatEnd)) warnings.push('La partitura tiene repeticiones: el MIDI las toca una sola vez.');
 
-  return { title: opts.title ?? 'Partitura', staffCount, divisions: DIVISIONS, measures, warnings };
+  return { title: opts.title ?? 'Partitura', composer: opts.composer, staffCount, divisions: DIVISIONS, measures, warnings };
 }
 
 // ---------------------------------------------------------------- helpers

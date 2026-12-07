@@ -4,7 +4,7 @@ import { svg2pdf } from 'svg2pdf.js';
 
 const A4_WIDTH_PT = 595.28;
 
-export async function svgPagesToPdf(svgs: string[], title: string): Promise<Blob> {
+export async function svgPagesToPdf(svgs: string[], title: string, author?: string): Promise<Blob> {
   let doc: jsPDF | null = null;
   for (const text of svgs) {
     const el = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement as unknown as SVGSVGElement;
@@ -31,6 +31,6 @@ export async function svgPagesToPdf(svgs: string[], title: string): Promise<Blob
     }
   }
   if (!doc) throw new Error('No hay páginas');
-  doc.setProperties({ title });
+  doc.setProperties({ title, author: author ?? '', creator: 'PianoTabs' });
   return doc.output('blob');
 }

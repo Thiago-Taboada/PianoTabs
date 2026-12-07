@@ -83,3 +83,28 @@ describe.runIf(songs.length > 0)('sample scores', () => {
     expect(tracks).toBe(1 + s.staffCount);
   });
 });
+
+describe.runIf(songs.length > 0)('page management', () => {
+  const page = (folder: string, i: number) => readFileSync(join('Tabs', folder, `score_${i}.svg`), 'utf8');
+  const sin = 'Frank Sinatra - Fly me to the moon';
+
+  it('accepts pages of the same song and rejects foreign or duplicate ones', async () => {
+    const { pageInfo, checkCompatible } = await import('../src/core/pageInfo');
+    const have = [pageInfo(page(sin, 0)), pageInfo(page(sin, 1))];
+    expect(checkCompatible(have, pageInfo(page(sin, 2))).errors).toHaveLength(0);
+    expect(checkCompatible(have, pageInfo(page(sin, 1))).errors.length).toBeGreaterThan(0);
+    expect(checkCompatible(have, pageInfo(page('John Lennon - Imagine', 1))).errors.length).toBeGreaterThan(0);
+    const gd = [pageInfo(page('Green day - 21 Guns', 0))];
+    expect(checkCompatible(gd, pageInfo(page('John Lennon - Imagine', 1))).errors.length).toBeGreaterThan(0);
+  });
+
+  it('subsets a score by page', async () => {
+    const { subsetScore } = await import('../src/core/subset');
+    const s = load(sin);
+    const sub = subsetScore(s, [1, 2]);
+    expect(sub.measures.length).toBeGreaterThan(0);
+    expect(sub.measures.length).toBeLessThan(s.measures.length);
+    expect(sub.measures.every((m) => m.region.page === 1 || m.region.page === 2)).toBe(true);
+    expect(toMusicXML(sub)).toContain('<score-partwise');
+  });
+});

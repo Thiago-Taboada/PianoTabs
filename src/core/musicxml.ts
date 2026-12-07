@@ -19,7 +19,12 @@ export function toMusicXML(score: Score): string {
   w('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
   w('<score-partwise version="4.0">');
   w(`<work><work-title>${esc(score.title)}</work-title></work>`);
-  w('<identification><encoding><software>PianoTabs (SVG → MusicXML)</software></encoding></identification>');
+  w('<identification>');
+  if (score.composer) w(`<creator type="composer">${esc(score.composer)}</creator>`);
+  w('<encoding><software>PianoTabs (SVG → MusicXML)</software></encoding></identification>');
+  w(`<credit page="1"><credit-type>title</credit-type><credit-words justify="center" valign="top" font-size="22">${esc(score.title)}</credit-words></credit>`);
+  if (score.composer)
+    w(`<credit page="1"><credit-type>composer</credit-type><credit-words justify="right" valign="top">${esc(score.composer)}</credit-words></credit>`);
   w('<part-list><score-part id="P1"><part-name>Piano</part-name>');
   w('<score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument>');
   w('<midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument>');
