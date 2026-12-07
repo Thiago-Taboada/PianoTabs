@@ -79,7 +79,15 @@ export default function App() {
     () => (built.score ? { ...built.score, title: title || 'Partitura', composer: composer || undefined } : null),
     [built.score, title, composer],
   );
-  const previewXml = useDebounced(useMemo(() => (score ? toMusicXML(score) : ''), [score]), 400);
+  // What is shown and played: only the selected pages (export uses the same selection).
+  const selKey = pages.map((p) => (p.selected ? 1 : 0)).join('');
+  const active = useMemo(() => {
+    if (!score) return null;
+    const sel = [...selKey].flatMap((c, i) => (c === '1' ? [i] : []));
+    if (!sel.length) return null;
+    return sel.length === selKey.length ? score : subsetScore(score, sel);
+  }, [score, selKey]);
+  const previewXml = useDebounced(useMemo(() => (active?.measures.length ? toMusicXML(active) : ''), [active]), 400);
 
   // ---------------------------------------------------------------- player
   useEffect(() => {
@@ -89,10 +97,11 @@ export default function App() {
     if (import.meta.env.DEV) (window as unknown as { __player: Player }).__player = p;
     return () => p.dispose();
   }, []);
+  const playScore = active?.measures.length ? active : null;
   useEffect(() => {
-    if (built.score) player.current?.setScore(built.score);
+    if (playScore) player.current?.setScore(playScore);
     else player.current?.stop();
-  }, [built.score]);
+  }, [playScore]);
   useEffect(() => player.current?.setTempo(bpm), [bpm]);
 
   // ---------------------------------------------------------------- pages
@@ -223,15 +232,15 @@ export default function App() {
   };
 
   // ---------------------------------------------------------------- render
-  const stats = useMemo(() => (score ? { measures: score.measures.length, notes: countNotes(score) } : null), [score]);
-  const current = score?.measures[play.measure];
+  const stats = useMemo(() => (active ? { measures: active.measures.length, notes: countNotes(active) } : null), [active]);
+  const current = playScore?.measures[play.measure];
   const seekAt = (pageIndex: number, e: React.MouseEvent<HTMLDivElement>) => {
-    if (!score) return;
+    if (!playScore) return;
     const r = e.currentTarget.getBoundingClientRect();
     const info = pages[pageIndex].info;
     const x = ((e.clientX - r.left) / r.width) * info.width;
     const y = ((e.clientY - r.top) / r.height) * info.height;
-    const i = score.measures.findIndex(
+    const i = playScore.measures.findIndex(
       (m) => m.region.page === pageIndex && x >= m.region.x1 && x < m.region.x2 && y >= m.region.y1 && y < m.region.y2,
     );
     if (i >= 0) player.current?.seekMeasure(i);
@@ -293,10 +302,10 @@ export default function App() {
             Nueva partitura
           </button>
         </div>
-        {stats && score && (
+        {stats && active && (
           <p className="stats">
-            {pages.length} página{pages.length === 1 ? '' : 's'} · {stats.measures} compases · {stats.notes} notas · {score.measures[0]?.time.beats}/
-            {score.measures[0]?.time.beatType}
+            {all ? `${pages.length} página${pages.length === 1 ? '' : 's'}` : `${selIdx.length === 1 ? 'Página' : 'Páginas'} ${pagesText} de ${pages.length}`} ·{' '}
+            {stats.measures} compases · {stats.notes} notas · {active.measures[0]?.time.beats}/{active.measures[0]?.time.beatType}
           </p>
         )}
         {built.error && <p className="error">{built.error}</p>}
@@ -363,7 +372,7 @@ export default function App() {
       <div className={`views ${view}`}>
         {view !== 'rebuilt' && (
           <div className="original">
-            {pages.map((p, i) => (
+            {pages.map((p, i) => p.selected && (
               <div key={p.id} className="sheet" onClick={(e) => seekAt(i, e)} title="Haz clic en un compás para reproducir desde ahí">
                 <img src={p.url} alt={`Página ${i + 1}`} />
                 {current && current.region.page === i && play.state !== 'stopped' && (
@@ -382,6 +391,7 @@ export default function App() {
             ))}
           </div>
         )}
+        {!selIdx.length && <p className="note">Marca alguna página para verla y reproducirla.</p>}
         {view !== 'original' && previewXml && (
           <div className="rebuilt">
             <Suspense fallback={<p className="note">Cargando vista previa…</p>}>
@@ -391,12 +401,13 @@ export default function App() {
         )}
       </div>
 
-      {score && (
+      {playScore && (
         <PlayerBar
           state={play.state}
           measure={play.measure}
-          measureLabel={String(current?.number ?? 1)}
-          total={score.measures.length}
+          measureLabel={String(current?.number ?? playScore.measures[0].number)}
+          lastLabel={String(playScore.measures[playScore.measures.length - 1].number)}
+          total={playScore.measures.length}
           bpm={bpm}
           source={player.current?.source ?? null}
           onPlay={() => void player.current?.play()}

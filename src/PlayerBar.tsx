@@ -4,6 +4,7 @@ interface Props {
   state: PlayerState;
   measure: number;
   measureLabel: string;
+  lastLabel: string;
   total: number;
   bpm: number;
   source: 'piano' | 'synth' | null;
@@ -14,7 +15,7 @@ interface Props {
   onBpm: (bpm: number) => void;
 }
 
-export function PlayerBar({ state, measure, measureLabel, total, bpm, source, onPlay, onPause, onStop, onSeek, onBpm }: Props) {
+export function PlayerBar({ state, measure, measureLabel, lastLabel, total, bpm, source, onPlay, onPause, onStop, onSeek, onBpm }: Props) {
   const playing = state === 'playing';
   return (
     <div className="player">
@@ -34,7 +35,7 @@ export function PlayerBar({ state, measure, measureLabel, total, bpm, source, on
         aria-label="Compás"
       />
       <span className="where">
-        Compás {measureLabel} <span className="muted">/ {total}</span>
+        Compás {measureLabel} <span className="muted">/ {lastLabel}</span>
       </span>
       <label className="tempo">
         ♩ =
