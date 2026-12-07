@@ -285,121 +285,131 @@ export default function App() {
     );
 
   return (
-    <div className="app with-player">
-      <Header />
+    <div className="app with-player studio">
+      <aside className="studio-side">
+        <div className="studio-brand">
+          <div>
+            <strong>PianoTabs</strong>
+            <p>SVG de MuseScore a PDF, MusicXML y MIDI</p>
+          </div>
+          <button className="ghost" onClick={reset}>
+            Nueva
+          </button>
+        </div>
 
-      <section className="panel">
-        <div className="row">
-          <label className="field grow">
+        <div className="studio-block">
+          <label className="field">
             Título
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nombre de la música" />
           </label>
-          <label className="field grow">
+          <label className="field">
             Autor
             <input value={composer} onChange={(e) => setComposer(e.target.value)} placeholder="Compositor o intérprete" />
           </label>
-          <button className="ghost" onClick={reset}>
-            Nueva partitura
-          </button>
+          {stats && active && (
+            <p className="stats">
+              {all ? `${pages.length} página${pages.length === 1 ? '' : 's'}` : `${selIdx.length === 1 ? 'Página' : 'Páginas'} ${pagesText} de ${pages.length}`} ·{' '}
+              {stats.measures} compases · {stats.notes} notas · {active.measures[0]?.time.beats}/{active.measures[0]?.time.beatType}
+            </p>
+          )}
+          {built.error && <p className="error">{built.error}</p>}
         </div>
-        {stats && active && (
-          <p className="stats">
-            {all ? `${pages.length} página${pages.length === 1 ? '' : 's'}` : `${selIdx.length === 1 ? 'Página' : 'Páginas'} ${pagesText} de ${pages.length}`} ·{' '}
-            {stats.measures} compases · {stats.notes} notas · {active.measures[0]?.time.beats}/{active.measures[0]?.time.beatType}
-          </p>
-        )}
-        {built.error && <p className="error">{built.error}</p>}
-      </section>
 
-      <section className="panel">
-        <div className="row between">
-          <h2>Páginas</h2>
-          <span className="muted small">
-            Arrastra para ordenar · marca las que quieres exportar ·{' '}
-            <button className="linkish" onClick={() => selectAll(true)}>
-              todas
-            </button>{' '}
-            ·{' '}
-            <button className="linkish" onClick={() => selectAll(false)}>
-              ninguna
-            </button>
-          </span>
+        <div className="studio-block">
+          <h2>
+            Páginas
+            <span>
+              <button className="linkish" onClick={() => selectAll(true)}>
+                todas
+              </button>{' '}
+              ·{' '}
+              <button className="linkish" onClick={() => selectAll(false)}>
+                ninguna
+              </button>
+            </span>
+          </h2>
+          <PageList pages={pages} onReorder={reorder} onRemove={remove} onToggle={toggle} onOnly={only} onAddFiles={(f) => void addFiles(f, false)} />
+          <Notices notices={notices} onClose={(id) => setNotices((n) => n.filter((x) => x.id !== id))} />
         </div>
-        <PageList pages={pages} onReorder={reorder} onRemove={remove} onToggle={toggle} onOnly={only} onAddFiles={(f) => void addFiles(f, false)} />
-        <Notices notices={notices} onClose={(id) => setNotices((n) => n.filter((x) => x.id !== id))} />
-        <div className="row export">
+
+        <div className="studio-block">
+          <h2>Exportar</h2>
           <span className="scope">
-            Exportar <strong>{selIdx.length ? scopeLabel : 'nada (marca alguna página)'}</strong> como
+            <strong>{selIdx.length ? scopeLabel : 'nada (marca alguna página)'}</strong>
           </span>
-          <button onClick={exportPdf} disabled={!canExport || busy}>
-            PDF
-          </button>
-          <button onClick={exportXml} disabled={!canExport}>
-            MusicXML
-          </button>
-          <button onClick={exportMidi} disabled={!canExport}>
-            MIDI
-          </button>
+          <div className="studio-export">
+            <button onClick={exportPdf} disabled={!canExport || busy}>
+              PDF
+            </button>
+            <button onClick={exportXml} disabled={!canExport}>
+              MusicXML
+            </button>
+            <button onClick={exportMidi} disabled={!canExport}>
+              MIDI
+            </button>
+          </div>
+          {score && score.warnings.length > 0 && (
+            <details className="warnings">
+              <summary>
+                {score.warnings.length} aviso{score.warnings.length === 1 ? '' : 's'} de la lectura
+              </summary>
+              <ul>
+                {score.warnings.map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <p className="note">El PDF es una copia exacta de las páginas. El MusicXML y el MIDI se reconstruyen leyendo el dibujo: revisa la vista previa.</p>
         </div>
-        {score && score.warnings.length > 0 && (
-          <details className="warnings">
-            <summary>
-              {score.warnings.length} aviso{score.warnings.length === 1 ? '' : 's'} de la lectura
-            </summary>
-            <ul>
-              {score.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          </details>
-        )}
-        <p className="note">El PDF es una copia exacta de las páginas. El MusicXML y el MIDI se reconstruyen leyendo el dibujo: revisa la vista previa.</p>
-      </section>
+      </aside>
 
-      <div className="tabs">
-        {(
-          [
-            ['both', 'Comparar'],
-            ['original', 'Original'],
-            ['rebuilt', 'Reconstrucción'],
-          ] as const
-        ).map(([k, label]) => (
-          <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className={`views ${view}`}>
-        {view !== 'rebuilt' && (
-          <div className="original">
-            {pages.map((p, i) => p.selected && (
-              <div key={p.id} className="sheet" onClick={(e) => seekAt(i, e)} title="Haz clic en un compás para reproducir desde ahí">
-                <img src={p.url} alt={`Página ${i + 1}`} />
-                {current && current.region.page === i && play.state !== 'stopped' && (
-                  <div
-                    className="playhead"
-                    ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
-                    style={{
-                      left: `${(current.region.x1 / p.info.width) * 100}%`,
-                      top: `${(current.region.y1 / p.info.height) * 100}%`,
-                      width: `${((current.region.x2 - current.region.x1) / p.info.width) * 100}%`,
-                      height: `${((current.region.y2 - current.region.y1) / p.info.height) * 100}%`,
-                    }}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-        {!selIdx.length && <p className="note">Marca alguna página para verla y reproducirla.</p>}
-        {view !== 'original' && previewXml && (
-          <div className="rebuilt">
-            <Suspense fallback={<p className="note">Cargando vista previa…</p>}>
-              <ScorePreview xml={previewXml} />
-            </Suspense>
-          </div>
-        )}
-      </div>
+      <main className="studio-main">
+        <div className="studio-tabs" role="tablist">
+          {(
+            [
+              ['both', 'Comparar'],
+              ['original', 'Original'],
+              ['rebuilt', 'Reconstrucción'],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className={`views ${view}`}>
+          {view !== 'rebuilt' && (
+            <div className="original">
+              {pages.map((p, i) => p.selected && (
+                <div key={p.id} className="sheet" onClick={(e) => seekAt(i, e)} title="Haz clic en un compás para reproducir desde ahí">
+                  <img src={p.url} alt={`Página ${i + 1}`} />
+                  {current && current.region.page === i && play.state !== 'stopped' && (
+                    <div
+                      className="playhead"
+                      ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
+                      style={{
+                        left: `${(current.region.x1 / p.info.width) * 100}%`,
+                        top: `${(current.region.y1 / p.info.height) * 100}%`,
+                        width: `${((current.region.x2 - current.region.x1) / p.info.width) * 100}%`,
+                        height: `${((current.region.y2 - current.region.y1) / p.info.height) * 100}%`,
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {!selIdx.length && <p className="note">Marca alguna página para verla y reproducirla.</p>}
+          {view !== 'original' && previewXml && (
+            <div className="rebuilt">
+              <Suspense fallback={<p className="note">Cargando vista previa…</p>}>
+                <ScorePreview xml={previewXml} />
+              </Suspense>
+            </div>
+          )}
+        </div>
+      </main>
 
       {playScore && (
         <PlayerBar
